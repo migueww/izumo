@@ -507,7 +507,9 @@ func contextHook() {
 			"per repo. Before looking through repos one by one, or starting a dev server, use the izumo skill and run " +
 			"`izumo ls --json` (name a task to narrow it): in one call it gives each repo's branch, pull request, CI " +
 			"and conflicts, whether the work reached the base branch and production, what exists only on this " +
-			"machine, and the dev servers already running from each worktree.",
+			"machine, and the dev servers already running from each worktree. When you work in a task, add each " +
+			"of its worktrees to this session's folders if your client lets you (request_directory in the Claude " +
+			"desktop app): without that, the app can't tie the task's pull requests to this session.",
 	}})
 	fmt.Println(string(out))
 }
