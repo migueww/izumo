@@ -310,10 +310,12 @@ hook done s1 .
 grep -q ' s2$' tasks/bare/.agent || fail "another session's state was cleared"
 hook end s2 tasks/bare
 
-# the session hook: inside a root it points the agent at izumo ls, anywhere else it says nothing
+# the session hook: inside a root it points the agent at izumo ls and at adding the task's
+# worktrees to the session's folders, anywhere else it says nothing
 out=$(cd tasks/bare/a && iz _context) && "$PY" -c 'import json, sys
 c = json.load(sys.stdin)["hookSpecificOutput"]
-assert c["hookEventName"] == "SessionStart" and "izumo ls --json" in c["additionalContext"]' <<<"$out" ||
+assert c["hookEventName"] == "SessionStart" and "izumo ls --json" in c["additionalContext"]
+assert "session" + chr(39) + "s folders" in c["additionalContext"]' <<<"$out" ||
   fail "_context inside a root: $out"
 out=$(cd "$T" && iz _context) && [ -z "$out" ] || fail "_context outside a root: '$out'"
 

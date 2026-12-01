@@ -22,6 +22,12 @@ must be on PATH; if it is missing, point the user to https://github.com/migueww/
   team convention names the branch. Write the user's request into the first section of
   `TASK.md` (the goal; the root's template may name its sections in another language)
   right away.
+- **Session started at the root?** Then the task's worktrees are outside the session's
+  folders, and an app that ties pull requests to sessions (the Claude desktop app: its PR
+  bar, Auto-fix) can't match the task's PRs to it. After `izumo new`, `add` or `adopt`, and
+  when you pick a task up again in a new session, add each worktree (`<path>/<repo>`, with
+  `path` from `izumo ls <task> --json`) to the session's folders, if your client lets you
+  (`request_directory` in the desktop app). The grant doesn't survive a restart.
 - **Existing worktree made by hand?** `izumo adopt <path> --task <task>` moves it into a
   task (creating the task if needed) instead of starting over.
 - **Scope grows:** `izumo add <repo>` from inside the task folder, then add one line under
