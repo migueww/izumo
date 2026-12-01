@@ -57,7 +57,7 @@ func loadConfig() error {
 		return nil // the common `touch .izumo`: no need to start bash
 	}
 	c, err := bash(`. "$IZUMO_CONFIG" >&2
-printf '%s\0' "${BASE-}" "${PROD-}" "${PREFIX-}" "${TASK_TEMPLATE-}"
+printf '%s\0' "${BASE-}" "${PROD-}" "${PREFIX-}" "${TASK_TEMPLATE-}" "${BASES-}" "${PRODS-}"
 declare -F post_add >/dev/null && printf post_add; printf '\0'
 declare -F pre_remove >/dev/null && printf pre_remove; printf '\0'`)
 	if err != nil {
