@@ -585,4 +585,16 @@ out=$(IZUMO_COLOR=1 NO_COLOR=1 IZUMO_ERR_TTY=0 "$IZ" ls --fetch slow 2>&1 >/dev/
   fail "the bar went into a file: $out"
 iz rm slow >/dev/null 2>&1 && rm -rf slow1 slow2 || fail "rm slow"
 
+# BASES/PRODS: a repo off the root's flow starts from its own branch; the others keep BASE
+git -C "$T/dev/b" commit -q --allow-empty -m vc && git -C "$T/dev/b" push -q origin HEAD:hml-vc HEAD:main-vc
+printf 'BASES="b=hml-vc"\nPRODS="b=main-vc"\n' >> .izumo
+out=$("$IZ" new vc a b 2>&1 >/dev/null) || fail "new vc: $out"
+[ "$(git -C tasks/vc/b rev-parse HEAD)" = "$(git -C b rev-parse origin/hml-vc)" ] || fail "b not based on its BASES branch"
+[ "$(git -C tasks/vc/a rev-parse HEAD)" = "$(git -C a rev-parse origin/hml)" ] || fail "BASES moved a off hml"
+# new work shows what already landed on the base and the open PRs, to catch work already done
+grep -qF 'b: latest on origin/hml-vc' <<<"$out" && grep -qE '^  [0-9a-f]+ vc$' <<<"$out" || fail "no recent commits: $out"
+out=$(FAKE_PR='[{"number":7,"title":"same fix","headRefName":"fix/x"}]' IZUMO_GH=$GHFAKE "$IZ" add c --task vc 2>&1 >/dev/null) &&
+  grep -qF '  #7 same fix (fix/x)' <<<"$out" || fail "no open PRs: $out"
+iz rm vc >/dev/null 2>&1 || fail "rm vc"
+
 echo ok

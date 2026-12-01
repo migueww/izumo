@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -86,9 +87,34 @@ func addRepos(name string, repos []string, ref bool, out io.Writer) error {
 		if !ref && hook("post_add", name, repo, out) != nil {
 			say("%s: post_add hook failed (worktree kept)", repo)
 		}
+		if base != "" && !ref && !growing {
+			fmt.Fprint(os.Stderr, inFlight(src, repo, base))
+		}
 		fmt.Fprintln(out, wt)
 	}
 	return nil
+}
+
+// inFlight: the base's latest commits and the repo's open PRs, on stderr when new work starts,
+// so whoever starts it sees the work already landed or under way before redoing it
+func inFlight(clone, repo, base string) string {
+	var s strings.Builder
+	if log, _ := gitOut(clone, "log", "--format=  %h %s", "-5", base); log != "" {
+		fmt.Fprintf(&s, "%s: latest on %s\n  %s\n", repo, base, strings.TrimSpace(log))
+	}
+	var prs []struct {
+		Number      int
+		Title       string
+		HeadRefName string
+	}
+	if out, ok := gh(clone, "pr", "list", "--state", "open", "--limit", "10", "--json", "number,title,headRefName"); ok &&
+		json.Unmarshal(out, &prs) == nil && len(prs) > 0 {
+		fmt.Fprintf(&s, "%s: open PRs\n", repo)
+		for _, p := range prs {
+			fmt.Fprintf(&s, "  #%d %s (%s)\n", p.Number, p.Title, p.HeadRefName)
+		}
+	}
+	return s.String()
 }
 
 func cmdNew(args []string) error {

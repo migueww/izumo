@@ -117,6 +117,8 @@ the worktree's path in its command line, as when it runs from `node_modules`.
 BASE=develop        # branch new work starts from (default: origin's default branch)
 PROD=main           # branch that means "shipped" (default: BASE)
                     # a repo without BASE or PROD on origin uses its default branch instead
+BASES="fork=hml-acme"   # repo=branch, for repos off that flow; a task's --base still wins
+PRODS="fork=main-acme"
 PREFIX=feat/        # prefix for branches izumo names (default: none)
 TASK_TEMPLATE=.izumo-task.md   # TASK.md template, relative to the root; {{task}} is the
                                # task name and the first section is the goal ls shows

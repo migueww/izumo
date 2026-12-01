@@ -16,6 +16,7 @@ var (
 
 	// from .izumo
 	cfgBase, cfgProd, cfgPrefix, cfgTemplate string
+	cfgBases, cfgProds                       map[string]string // BASES/PRODS: repo=branch, for a repo off the root's flow
 	hasPostAdd, hasPreRemove                 bool
 )
 
@@ -64,15 +65,27 @@ declare -F pre_remove >/dev/null && printf pre_remove; printf '\0'`)
 	}
 	out, err := c.Output()
 	f := strings.Split(string(out), "\x00")
-	if err != nil || len(f) < 6 {
+	if err != nil || len(f) < 8 {
 		return fmt.Errorf("could not read %s", configFile)
 	}
 	cfgBase, cfgProd, cfgPrefix, cfgTemplate = f[0], f[1], f[2], f[3]
-	hasPostAdd, hasPreRemove = f[4] != "", f[5] != ""
+	cfgBases, cfgProds = repoBranches(f[4]), repoBranches(f[5])
+	hasPostAdd, hasPreRemove = f[6] != "", f[7] != ""
 	if cfgTemplate != "" && !isAbs(cfgTemplate) {
 		cfgTemplate = path.Join(root, cfgTemplate)
 	}
 	return nil
+}
+
+// repoBranches: "repo=branch repo=branch" into a map
+func repoBranches(s string) map[string]string {
+	m := map[string]string{}
+	for _, w := range strings.Fields(s) {
+		if r, b, ok := strings.Cut(w, "="); ok {
+			m[r] = b
+		}
+	}
+	return m
 }
 
 // isAbs: /x, or C:/x on Windows (path.IsAbs knows only the first)

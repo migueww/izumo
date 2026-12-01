@@ -60,3 +60,10 @@ func TestCols(t *testing.T) {
 		}
 	}
 }
+
+func TestRepoBranches(t *testing.T) {
+	m := repoBranches(" ottomate-services=hml-vera-cruz  b=x/y junk ")
+	if len(m) != 2 || m["ottomate-services"] != "hml-vera-cruz" || m["b"] != "x/y" {
+		t.Errorf("repoBranches = %v", m)
+	}
+}

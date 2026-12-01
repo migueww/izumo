@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -91,11 +92,12 @@ func fetchAll(repos []string) {
 	parallel(len(repos), func(i int) bool { defer n.Add(1); return fetch(path.Join(root, repos[i])) })
 }
 
-// baseRef: origin/<branch> work starts from: task base, else BASE, else origin's default branch.
+// baseRef: origin/<branch> work starts from: task base, else the repo's in BASES, else BASE,
+// else origin's default branch.
 // A repo without that branch on origin (mixed roots) falls back to its default branch.
 func baseRef(clone, b string) (string, error) {
 	if b == "" {
-		b = cfgBase
+		b = cmp.Or(cfgBases[path.Base(clone)], cfgBase)
 	}
 	o := originOf(clone)
 	if b != "" && o.branches[b] {
@@ -108,8 +110,8 @@ func baseRef(clone, b string) (string, error) {
 }
 
 func prodRef(clone, b string) (string, error) {
-	if cfgProd != "" && originOf(clone).branches[cfgProd] {
-		return "origin/" + cfgProd, nil
+	if p := cmp.Or(cfgProds[path.Base(clone)], cfgProd); p != "" && originOf(clone).branches[p] {
+		return "origin/" + p, nil
 	}
 	return baseRef(clone, b)
 }
@@ -385,22 +387,24 @@ func (p pr) ci() string {
 	return "passing"
 }
 
-// prOf: the latest PR whose head is this branch, nil without gh or a PR; asked: gh answered
-func prOf(wt, branch string) (p *pr, asked bool) {
-	gh := os.Getenv("IZUMO_GH")
-	if gh == "" {
-		gh = "gh"
-	}
-	bin, err := exec.LookPath(gh)
+// gh runs the GitHub CLI (IZUMO_GH, else gh) in dir; ok is false without it or when it fails
+func gh(dir string, args ...string) (out []byte, ok bool) {
+	bin, err := exec.LookPath(cmp.Or(os.Getenv("IZUMO_GH"), "gh"))
 	if err != nil {
 		return nil, false
 	}
-	c := exec.Command(bin, "pr", "list", "--head", branch, "--state", "all", "--limit", "1",
+	c := exec.Command(bin, args...)
+	c.Dir = dir
+	out, err = c.Output()
+	return out, err == nil
+}
+
+// prOf: the latest PR whose head is this branch, nil without gh or a PR; asked: gh answered
+func prOf(wt, branch string) (p *pr, asked bool) {
+	out, ok := gh(wt, "pr", "list", "--head", branch, "--state", "all", "--limit", "1",
 		"--json", "number,url,state,mergeCommit,headRefOid,reviewDecision,mergeable,statusCheckRollup")
-	c.Dir = wt
-	out, err := c.Output()
 	var prs []pr
-	if err != nil || json.Unmarshal(out, &prs) != nil {
+	if !ok || json.Unmarshal(out, &prs) != nil {
 		return nil, false
 	}
 	if len(prs) == 0 {

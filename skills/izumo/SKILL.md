@@ -21,7 +21,9 @@ must be on PATH; if it is missing, point the user to https://github.com/migueww/
 - **Starting work:** `izumo new <task> <repos...>`, with `--branch` when the user or the
   team convention names the branch. Write the user's request into the first section of
   `TASK.md` (the goal; the root's template may name its sections in another language)
-  right away.
+  right away. `new` and `add` print the base's latest commits and the repo's open PRs on
+  stderr: before writing code, read them, and if the work already landed or is under way
+  in a PR, stop and tell the user.
 - **Session started at the root?** Then the task's worktrees are outside the session's
   folders, and an app that ties pull requests to sessions (the Claude desktop app: its PR
   bar, Auto-fix) can't match the task's PRs to it. After `izumo new`, `add` or `adopt`, and
